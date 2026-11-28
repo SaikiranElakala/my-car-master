@@ -7,6 +7,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { MobileActionBar } from "@/components/layout/MobileActionBar";
+import { ChatbotWidget } from "@/components/chatbot/ChatbotWidget";
 import { client } from "@/config/client";
 
 export const metadata: Metadata = {
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main" className="pb-[56px] md:pb-0">{children}</main>
         <Footer />
         <MobileActionBar />
+        <ChatbotWidget />
       </body>
     </html>
   );

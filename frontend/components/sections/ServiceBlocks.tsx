@@ -15,11 +15,11 @@ export function TextSplit({ title, children, tone = "light" }: { title: string; 
 }
 
 export function UsedCarEvaluationPricing() {
-  return <InspectionPricingCards title="Used Car Evaluation" description="A pre-purchase inspection to help you understand the vehicle's condition before you decide to buy." prices={[{ segment: "Hatchback & Sedan", price: 799 }, { segment: "SUV", price: 999 }, { segment: "Premium", price: 1299 }]} bookingHref="/booking?service=used-car-inspection" />;
+  return <InspectionPricingCards title="Used Car Evaluation" description="A pre-purchase inspection to help you understand the vehicle's condition before you decide to buy." prices={[{ segment: "Hatchback & Sedan", price: 799 }, { segment: "SUV", price: 999 }, { segment: "Premium", price: 1499 }]} bookingHref="/booking?service=used-car-inspection" />;
 }
 
 export function NewCarPdiPricing() {
-  return <InspectionPricingCards title="New Car PDI Inspection" description="A pre-delivery check at the dealership to review your new car before handover." prices={[{ segment: "Hatchback & Sedan", price: 799 }, { segment: "SUV", price: 1299 }, { segment: "Premium", price: 1999 }]} bookingHref="/booking?service=new-car-pdi" />;
+  return <InspectionPricingCards title="New Car PDI Inspection" description="A pre-delivery check at the dealership to review your new car before handover." prices={[{ segment: "Hatchback & Sedan", price: 999 }, { segment: "SUV", price: 1499 }, { segment: "Premium", price: 1999 }]} bookingHref="/booking?service=new-car-pdi" />;
 }
 
 export function FaqBlock({ service }: { service: string }) {

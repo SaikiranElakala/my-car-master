@@ -11,6 +11,7 @@ The deployable service in this repository is the Next.js app in `frontend/`. It 
   2. `frontend/db/migrations/002_booking_notification_jobs.sql`
   3. `frontend/db/migrations/003_customer_request_rls.sql`
   4. `frontend/db/migrations/006_customer_confirmation_emails.sql`
+  5. `frontend/db/migrations/007_chatbot_leads.sql`
 - Confirm the database role in `BOOKING_DATABASE_URL` can write to the request tables and that public `anon` and `authenticated` roles cannot access customer request records.
 
 The application has already connected to the Supabase project and booking records exist. Verify migration state against the production database before applying migrations again.

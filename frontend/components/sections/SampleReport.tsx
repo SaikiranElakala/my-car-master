@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Button } from "@/components/ui/Button";
+import { SampleReportViewer } from "@/components/sections/SampleReportViewer";
 
 export function SampleReportCard() {
   return (
@@ -12,6 +12,9 @@ export function SampleReportCard() {
         priority
         className="h-auto w-full"
       />
+      <div className="flex justify-center border-t border-line p-4">
+        <SampleReportViewer />
+      </div>
     </div>
   );
 }
@@ -24,7 +27,6 @@ export function SampleReportSection() {
           <p className="eyebrow">Report preview</p>
           <h2 className="display mt-3 text-5xl md:text-7xl">An example<br />report layout.</h2>
           <p className="mt-6 max-w-md text-steel">View the inspection report document.</p>
-          <Button href="/sample-report.pdf" className="mt-8">Open report PDF</Button>
         </div>
         <SampleReportCard />
       </div>

@@ -28,8 +28,39 @@ body { @apply bg-paper text-ink antialiased; font-family: var(--font-body); }
 .inspection-note-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, .12); border-radius: 999px; }
 .inspection-note-scrollbar::-webkit-scrollbar-thumb { background: #e11d48; border-radius: 999px; }
 
+.chatbot-surface {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(225, 29, 72, .18), transparent 46%),
+    radial-gradient(ellipse at 100% 100%, rgba(71, 85, 105, .20), transparent 42%),
+    linear-gradient(155deg, #090a0c 0%, #111317 58%, #08090b 100%);
+}
+
+.chatbot-welcome-surface {
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(225, 29, 72, .16), transparent 46%),
+    radial-gradient(ellipse at 100% 100%, rgba(71, 85, 105, .16), transparent 48%),
+    linear-gradient(155deg, #090a0c 0%, #111317 58%, #08090b 100%);
+}
+
+.chatbot-success-card {
+  background: linear-gradient(145deg, #ecfdf5 0%, #ffffff 58%, #f0fdfa 100%);
+}
+
+.chatbot-success-check {
+  animation: chatbot-success-pop .9s cubic-bezier(.2,.8,.25,1) 6 both;
+}
+
+@keyframes chatbot-success-pop {
+  0% { opacity: .65; transform: translateY(7px) scale(.78); }
+  32% { opacity: 1; transform: translateY(-6px) scale(1.12); }
+  56% { transform: translateY(1px) scale(.96); }
+  76% { transform: translateY(-2px) scale(1.04); }
+  100% { transform: translateY(0) scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
+  .chatbot-success-check { animation: none; }
   * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }

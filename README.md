@@ -24,7 +24,7 @@ Use `frontend/.env.example` as the only environment-variable template. Put local
 Follow [the deployment checklist](docs/DEPLOYMENT_CHECKLIST.md). The important external setup is:
 
 1. Configure Vercel's Production variables, including the PostgreSQL connection and `CRON_SECRET`.
-2. Apply and verify the three SQL migrations in `frontend/db/migrations/`.
+2. Verify and apply the required SQL migrations in `frontend/db/migrations/` (including `007_chatbot_leads.sql`).
 3. Set both request recipients to `hello@mycarmaster.in` and configure Resend with a verified sending-domain address and sending API key.
 4. Deploy, submit an approved test request, and confirm it appears in the database and the recipient inbox.
 

@@ -25,20 +25,31 @@ type BookingNotification = {
 
 export async function saveCustomerRequest(request: {
   id: string;
-  type: "booking" | "roadside" | "finance" | "insurance" | "contact";
+  type: "booking" | "roadside" | "finance" | "insurance" | "contact" | "chatbot";
   name: string;
   phone: string;
   email: string;
   details: Record<string, string>;
+  language?: "en" | "te";
+  consentedAt?: string;
+  conversationId?: string;
 }) {
   const connection = await bookingPool().connect();
   try {
     await connection.query("BEGIN");
-    await connection.query(
-    `INSERT INTO customer_requests (id, request_type, customer_name, phone, customer_email, details)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
-    [request.id, request.type, request.name, request.phone, request.email, JSON.stringify(request.details)],
-    );
+    if (request.type === "chatbot") {
+      await connection.query(
+        `INSERT INTO customer_requests (id, request_type, customer_name, phone, customer_email, details, language, consented_at, conversation_id, lead_status)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, 'New')`,
+        [request.id, request.type, request.name, request.phone, request.email, JSON.stringify(request.details), request.language, request.consentedAt, request.conversationId],
+      );
+    } else {
+      await connection.query(
+        `INSERT INTO customer_requests (id, request_type, customer_name, phone, customer_email, details)
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb)`,
+        [request.id, request.type, request.name, request.phone, request.email, JSON.stringify(request.details)],
+      );
+    }
     if (request.type === "booking") {
       await connection.query(
         `INSERT INTO booking_notification_jobs (request_id, channel)
