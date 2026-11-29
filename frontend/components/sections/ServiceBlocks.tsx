@@ -1,6 +1,7 @@
 import { Accordion } from "@/components/ui/Accordion";
 import { faqs } from "@/services/content";
 import { inspectionDisclaimer } from "@/config/site";
+import { newCarPdiDescription, newCarPdiPrices, usedCarEvaluationDescription, usedCarEvaluationPrices } from "@/config/inspectionPricing";
 import { InspectionPricingCards } from "@/components/sections/InspectionPricingCards";
 
 export function TextSplit({ title, children, tone = "light" }: { title: string; children: React.ReactNode; tone?: "light" | "bone" }) {
@@ -15,11 +16,11 @@ export function TextSplit({ title, children, tone = "light" }: { title: string; 
 }
 
 export function UsedCarEvaluationPricing() {
-  return <InspectionPricingCards title="Used Car Evaluation" description="A pre-purchase inspection to help you understand the vehicle's condition before you decide to buy." prices={[{ segment: "Hatchback & Sedan", price: 799 }, { segment: "SUV", price: 999 }, { segment: "Premium", price: 1499 }]} bookingHref="/booking?service=used-car-inspection" />;
+  return <InspectionPricingCards title="Used Car Evaluation" description={usedCarEvaluationDescription} prices={[...usedCarEvaluationPrices]} bookingHref="/booking?service=used-car-inspection" />;
 }
 
 export function NewCarPdiPricing() {
-  return <InspectionPricingCards title="New Car PDI Inspection" description="A pre-delivery check at the dealership to review your new car before handover." prices={[{ segment: "Hatchback & Sedan", price: 999 }, { segment: "SUV", price: 1499 }, { segment: "Premium", price: 1999 }]} bookingHref="/booking?service=new-car-pdi" />;
+  return <InspectionPricingCards title="New Car PDI Inspection" description={newCarPdiDescription} prices={[...newCarPdiPrices]} bookingHref="/booking?service=new-car-pdi" />;
 }
 
 export function FaqBlock({ service }: { service: string }) {
