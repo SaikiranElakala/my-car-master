@@ -4,6 +4,7 @@ import { saveCustomerRequest, tryBookingEmailNow, tryCustomerConfirmationEmailNo
 import { readJsonRequest } from "@/lib/readJsonRequest";
 import { locationGroups } from "@/config/locations";
 import { vehicleTypes } from "@/config/vehicleTypes";
+import { servicePrices } from "@/lib/bookingPricing";
 
 export const runtime = "nodejs";
 export const maxDuration = 10;
@@ -50,6 +51,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please enter a valid email address for your confirmation." }, { status: 400 });
   }
   const vehicleType = typeof body.vehicleType === "string" ? body.vehicleType.trim() : "";
+  const manualPaymentReference = typeof body.paymentReference === "string" ? body.paymentReference.trim() : "";
+  const manualUpiPaymentAcknowledged = body.manualUpiPaymentAcknowledged === true;
+  if (manualPaymentReference.length > 80 || /[\u0000-\u001F\u007F]/.test(manualPaymentReference)) {
+    return NextResponse.json({ error: "Please check the UPI transaction reference and try again." }, { status: 400 });
+  }
   if (vehicleType && !vehicleTypes.some((type) => type === vehicleType)) {
     return NextResponse.json({ error: "Please select a listed vehicle type or leave it blank." }, { status: 400 });
   }
@@ -81,6 +87,12 @@ export async function POST(request: Request) {
         brand: booking.brand,
         model: booking.model,
         ...(vehicleType ? { vehicleType } : {}),
+        ...(manualUpiPaymentAcknowledged ? {
+          paymentMethod: "Static UPI QR",
+          paymentStatus: "Customer reported paid; not gateway verified",
+          ...(servicePrices[booking.service] ? { amountPaid: (servicePrices[booking.service]! / 100).toFixed(2) } : {}),
+          ...(manualPaymentReference ? { paymentTransactionId: manualPaymentReference } : {}),
+        } : {}),
         privacyNoticeAcknowledged: "true",
       },
     });

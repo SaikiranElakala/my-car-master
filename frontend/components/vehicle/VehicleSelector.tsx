@@ -13,7 +13,7 @@ import { PrivacyPolicyDialog } from "@/components/legal/PrivacyPolicyDialog";
 import { TermsAndConditionsDialog } from "@/components/legal/TermsAndConditionsDialog";
 
 const steps = ["Brand", "Model", "Booking details"] as const;
-type BookingConfirmation = { service: string; email: string; emailSent: boolean; preferredDate: string; city: string; area: string; vehicleType: string; vehicle: string };
+type BookingConfirmation = { service: string; email: string; emailSent: boolean; preferredDate: string; city: string; area: string; vehicleType: string; vehicle: string; paymentStatus?: string; amountPaid?: number; transactionId?: string };
 const todayLocal = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -102,8 +102,13 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
   const [customArea, setCustomArea] = useState("");
   const [preferredDate, setPreferredDate] = useState(todayLocal);
   const [loading, setLoading] = useState(true);
+  const [servicePrices, setServicePrices] = useState<Record<string, number | null>>({});
+  const [showUpiQr, setShowUpiQr] = useState(false);
+  const [manualPaymentReference, setManualPaymentReference] = useState("");
+  const [manualPaymentConfirmed, setManualPaymentConfirmed] = useState(false);
 
   useEffect(() => { let on = true; getBrands(query).then((b) => { if (on) { setBrands(b); setLoading(false); } }); return () => { on = false; }; }, [query]);
+  useEffect(() => { fetch("/api/payments/prices").then((r) => r.json()).then((data) => setServicePrices(data.prices ?? {})).catch(() => undefined); }, []);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requestedService = params.get("service");
@@ -203,6 +208,32 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function payAndSubmit() {
+    const formElement = document.querySelector<HTMLFormElement>("form[data-booking-form]");
+    if (!formElement || !formElement.reportValidity() || !brand || !model || submitting) return;
+    setManualPaymentReference("");
+    setManualPaymentConfirmed(false);
+    setShowUpiQr(true);
+  }
+
+  async function sendManuallyPaidBooking() {
+    const formElement = document.querySelector<HTMLFormElement>("form[data-booking-form]");
+    if (!formElement || !brand || !model || submitting) return;
+    const form = new FormData(formElement);
+    setSubmitting(true); setFormError("");
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: form.get("name"), phone: form.get("phone"), email: form.get("email"), city: selectedCity, area: selectedArea === "Other" ? customArea : selectedArea, vehicleType: form.get("vehicleType"), service: form.get("service"), preferredDate: form.get("preferredDate"), brand: brand.name, model: model.name, privacyNoticeAcknowledged: form.get("privacyNoticeAcknowledged") === "on", manualUpiPaymentAcknowledged: true, paymentReference: manualPaymentReference.trim() }),
+      });
+      const result = await readApiResponse(response, "We couldn't send your request. Please try again.");
+      setRequestReference(typeof result.reference === "string" ? result.reference : "");
+      setBookingConfirmation({ service: String(form.get("service") ?? selectedService), email: String(form.get("email") ?? ""), emailSent: result.customerEmailSent === true, preferredDate: String(form.get("preferredDate") ?? preferredDate), city: selectedCity, area: selectedArea === "Other" ? customArea : selectedArea, vehicleType: String(form.get("vehicleType") ?? ""), vehicle: `${brand.name} ${model.name}`, paymentStatus: "Customer reported paid by UPI", amountPaid: servicePrices[String(form.get("service"))] ? servicePrices[String(form.get("service"))]! / 100 : undefined, transactionId: manualPaymentReference.trim() });
+      setReferenceCopied(false); setFormSubmitted(true); setShowUpiQr(false); track("booking_completed"); formElement.reset();
+    } catch (error) { setFormError(customerErrorMessage(error, "We couldn't send your request. Please try again.")); }
+    finally { setSubmitting(false); }
   }
 
   async function copyRequestReference() {
@@ -325,6 +356,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
               <div className="mt-3 text-center">
                 <h3 className={cn("font-display text-3xl sm:text-4xl", dark ? "text-white" : "text-ink")}>Request <span className="text-amber">Received!</span></h3>
                 <p className={cn("mx-auto mt-2 max-w-xl text-sm leading-5", dark ? "text-white/70" : "text-steel")}>{bookingConfirmation?.emailSent ? `Your ${bookingConfirmation.service} request was received, and a confirmation email was sent to ${bookingConfirmation.email}.` : `Your ${bookingConfirmation?.service ?? "service"} request was received. Our team will reach out shortly; the confirmation email is queued for delivery.`}</p>
+                {bookingConfirmation?.paymentStatus && <p className={cn("mt-2 text-sm font-semibold", dark ? "text-white" : "text-ink")}>Payment status: {bookingConfirmation.paymentStatus}{bookingConfirmation.amountPaid ? ` · ₹${bookingConfirmation.amountPaid.toLocaleString("en-IN")}` : ""}{bookingConfirmation.transactionId ? ` · UPI reference ${bookingConfirmation.transactionId}` : ""}</p>}
               </div>
 
               {bookingConfirmation && <div className={cn("mt-4 grid gap-3 rounded-2xl border p-3 sm:grid-cols-3 sm:items-center", dark ? "border-white/10 bg-white/[0.03]" : "border-line bg-paper/60")}>
@@ -361,7 +393,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
               </div>
             </div>
           ) : <>
-          <form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={submitBooking}>
+          <form data-booking-form className="mt-6 grid gap-4 sm:grid-cols-2" onSubmit={submitBooking}>
             <label className="text-sm font-semibold">Your Name <span className="text-red-500">*</span>
               <input required name="name" autoComplete="name" placeholder="Enter your full name" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
             </label>
@@ -403,13 +435,28 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
               <input required type="checkbox" name="privacyNoticeAcknowledged" className="mt-0.5 h-5 w-5 shrink-0 accent-amber" />
               <span>I agree to the <TermsAndConditionsDialog label={isPdiBooking ? "New Car PDI Terms and Conditions" : "Terms and Conditions"} /> and ask My Car Master to use these details to handle my request as described in the <PrivacyPolicyDialog />.</span>
             </label>
+            {servicePrices[selectedService] != null && <p className="text-sm font-semibold sm:col-span-2">Service amount: ₹{(servicePrices[selectedService]! / 100).toLocaleString("en-IN")}</p>}
             <button type="submit" disabled={submitting || formSubmitted} className="min-h-[54px] rounded-xl bg-amber px-6 text-sm font-bold uppercase tracking-wide text-white shadow-lift transition hover:-translate-y-0.5 hover:brightness-105 disabled:cursor-wait disabled:opacity-70 sm:col-span-2">{submitting ? "Sending Request..." : formSubmitted ? "Request Sent" : "Submit Request"}</button>
+            <button type="button" onClick={payAndSubmit} disabled={submitting || formSubmitted} className="min-h-[54px] rounded-xl border-2 border-amber px-6 text-sm font-bold uppercase tracking-wide text-amber transition hover:bg-amber hover:text-white disabled:cursor-wait disabled:opacity-50 sm:col-span-2">Pay & Send Request</button>
+            <p className="text-xs text-steel sm:col-span-2">Scan the My Car Master UPI QR, then confirm payment in the next step to send your request.</p>
           </form>
           {formError && <p role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">{formError}</p>}
           </>}
         </div>
       )}
     </div>
+    {showUpiQr && <div role="dialog" aria-modal="true" aria-labelledby="upi-payment-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" onClick={(event) => { if (event.target === event.currentTarget) setShowUpiQr(false); }}>
+      <div className="max-h-[94vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
+        <div className="flex items-start justify-between gap-4"><div><h2 id="upi-payment-title" className="font-display text-2xl text-ink">Pay by UPI</h2><p className="mt-1 text-sm text-steel">Scan with PhonePe, Google Pay, or another UPI app.</p></div><button type="button" onClick={() => setShowUpiQr(false)} aria-label="Close payment QR" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper text-xl text-ink">×</button></div>
+        {servicePrices[selectedService] != null && <p className="mt-4 rounded-xl bg-paper p-3 text-center text-lg font-bold text-ink">Amount: ₹{(servicePrices[selectedService]! / 100).toLocaleString("en-IN")}</p>}
+        {servicePrices[selectedService] == null && <p className="mt-4 rounded-xl bg-amber/10 p-3 text-sm font-semibold text-ink">Pay the amount agreed with My Car Master for {selectedService}.</p>}
+        <img src="/payments/my-car-master-upi-qr.png" alt="My Car Master UPI payment QR code" className="mx-auto mt-4 max-h-[46vh] w-auto rounded-xl border border-line object-contain" />
+        <label className="mt-4 flex items-start gap-3 text-sm leading-5 text-ink"><input type="checkbox" checked={manualPaymentConfirmed} onChange={(event) => setManualPaymentConfirmed(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-amber" /><span>I have completed the UPI payment. I understand this confirmation is not automatically verified by the bank.</span></label>
+        <label className="mt-3 block text-sm font-medium text-ink">UPI transaction/reference ID <span className="font-normal text-steel">(optional)</span><input value={manualPaymentReference} onChange={(event) => setManualPaymentReference(event.target.value)} maxLength={80} placeholder="Enter the UPI reference from your payment app" className="mt-2 min-h-12 w-full rounded-xl border border-line bg-paper px-4 text-sm outline-none focus:border-amber" /></label>
+        <button type="button" disabled={!manualPaymentConfirmed || submitting} onClick={sendManuallyPaidBooking} className="mt-4 min-h-[52px] w-full rounded-xl bg-amber px-5 text-sm font-bold uppercase text-white disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "Sending Request..." : "I Paid — Send Request"}</button>
+        <p className="mt-3 text-center text-xs leading-5 text-steel">My Car Master will receive your request with your payment confirmation and optional UPI reference.</p>
+      </div>
+    </div>}
     </>
   );
 }

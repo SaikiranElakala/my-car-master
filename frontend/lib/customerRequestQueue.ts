@@ -76,7 +76,7 @@ function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 }
 
-function customerConfirmationEmail(name: string, service: string, reference: string) {
+function customerConfirmationEmail(name: string, service: string, reference: string, details: Record<string, string>) {
   const siteUrl = `https://${client.domain}`;
   const contactPhone = client.phone || client.secondaryPhone || client.whatsappNumber || client.additionalPhone;
   const displayPhone = formatContactPhone(contactPhone) || contactPhone;
@@ -88,6 +88,9 @@ function customerConfirmationEmail(name: string, service: string, reference: str
     `We received your ${service} request successfully. Our team will reach out to you shortly.`,
     "",
     `Service: ${service}`,
+    ...(details.paymentStatus ? [`Payment status: ${details.paymentStatus}`] : []),
+    ...(details.amountPaid ? [`Amount reported: ₹${details.amountPaid}`] : []),
+    ...(details.paymentTransactionId ? [`UPI reference: ${details.paymentTransactionId}`] : []),
     `Request reference: ${reference}`,
     "",
     "This email confirms receipt of your request; it does not confirm an appointment or service availability.",
@@ -120,6 +123,7 @@ function customerConfirmationEmail(name: string, service: string, reference: str
                 <p style="margin:0;color:#30343a;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;word-break:break-all;">${escapeHtml(reference)}</p>
               </td></tr>
             </table>
+            ${details.paymentStatus ? `<p style="margin:16px 0;color:#30343a;font-size:14px;line-height:1.7;"><strong>Payment status:</strong> ${escapeHtml(details.paymentStatus)}${details.amountPaid ? `<br><strong>Amount reported:</strong> ₹${escapeHtml(details.amountPaid)}` : ""}${details.paymentTransactionId ? `<br><strong>UPI reference:</strong> ${escapeHtml(details.paymentTransactionId)}` : ""}</p>` : ""}
           </td></tr>
           <tr><td style="padding:18px 32px 28px;">
             <p style="margin:0;color:#777c84;font-size:12px;line-height:1.6;">This confirms we received your request. Your appointment and service availability will be confirmed by our team separately.</p>
@@ -172,8 +176,10 @@ async function deliverBookingNotification(requestId?: string, channel?: BookingN
       : "Customer enquiry");
     const fields = [
       ["Booking reference", reference], ["Service", d.service], ["Customer", job.customer_name],
-      ["Phone", job.phone], ["Vehicle", [d.brand, d.model, d.vehicleType].filter(Boolean).join(" ")],
+      ["Phone", job.phone], ["Email", job.customer_email], ["Vehicle", [d.brand, d.model, d.vehicleType].filter(Boolean).join(" ")],
       ["Preferred appointment", d.preferredDate], ["Location", [d.area, d.city].filter(Boolean).join(", ")],
+      [d.paymentMethod === "Static UPI QR" ? "Amount reported" : "Amount paid", d.amountPaid ? `₹${d.amountPaid}` : ""], ["Payment status", d.paymentStatus], [d.paymentMethod === "Static UPI QR" ? "UPI reference" : "Transaction ID", d.paymentTransactionId],
+      ["Payment method", d.paymentMethod],
       ["Created", job.created_at.toISOString()],
     ].filter(([, v]) => Boolean(v)) as [string, string][];
     const plainText = fields.map(([label, value]) => `${label}: ${value}`).join("\n");
@@ -188,7 +194,7 @@ async function deliverBookingNotification(requestId?: string, channel?: BookingN
     let errorCode = "configuration_error";
     try {
       if (job.channel === "customer_email" && apiKey && sender && job.customer_email) {
-        const confirmation = customerConfirmationEmail(job.customer_name, service, reference);
+        const confirmation = customerConfirmationEmail(job.customer_name, service, reference, d);
         const response = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `customer-confirmation-${reference}` },

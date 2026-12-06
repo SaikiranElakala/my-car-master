@@ -28,6 +28,8 @@ Follow [the deployment checklist](docs/DEPLOYMENT_CHECKLIST.md). The important e
 3. Set both request recipients to `hello@mycarmaster.in` and configure Resend with a verified sending-domain address and sending API key.
 4. Deploy, submit an approved test request, and confirm it appears in the database and the recipient inbox.
 
+The booking page also offers a manual UPI QR flow. Customers scan the existing My Car Master QR, then confirm payment to send the booking. This customer confirmation is not verified by the bank or gateway; business emails label it as customer-reported. Set the service prices in paise after the business confirms pricing. The existing Submit Request path remains available without payment.
+
 The most recent local lint and production build passed. Booking notification emails include a one-page PDF request summary. Email delivery still needs production configuration and a live delivery check; a previously observed booking email attempt received HTTP 403 from Resend.
 
 ## Project notes
