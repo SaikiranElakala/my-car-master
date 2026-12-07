@@ -406,7 +406,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
               <input required name="name" autoComplete="name" placeholder="Enter your full name" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
             </label>
             <label className="text-sm font-semibold">Mobile Number <span className="text-red-500">*</span>
-              <input required name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="[0-9+()\s-]{8,15}" placeholder="Enter your mobile number" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
+              <input required name="phone" type="tel" inputMode="tel" autoComplete="tel" pattern="(\+91)?[6-9][0-9]{9}" maxLength={13} title="Enter a valid 10-digit Indian mobile number, optionally prefixed with +91." placeholder="Enter your 10-digit mobile number" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
             </label>
             <label className="text-sm font-semibold">Email Address <span className="text-red-500">*</span>
               <input required name="email" type="email" autoComplete="email" maxLength={254} placeholder="Enter your email address" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />

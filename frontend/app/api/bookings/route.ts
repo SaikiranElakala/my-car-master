@@ -64,11 +64,14 @@ export async function POST(request: Request) {
   }
   const supportedCity = locationGroups.some((group) => (group.cities as readonly string[]).includes(booking.city));
   const normalizedPhone = booking.phone.replace(/[\s()-]/g, "");
+  if (!/^(?:\+91)?[6-9]\d{9}$/.test(normalizedPhone)) {
+    return NextResponse.json({ error: "Invalid mobile number. Enter a valid 10-digit Indian mobile number, optionally prefixed with +91." }, { status: 400 });
+  }
   const hasControlCharacters = [booking.name, booking.city, booking.area, booking.service, booking.brand, booking.model].some((value) => /[\u0000-\u001F\u007F]/.test(value));
   if (
     booking.name.length > 120 || booking.phone.length > 30 || booking.city.length > 100 ||
     booking.area.length > 120 || booking.service.length > 120 || booking.brand.length > 100 ||
-    booking.model.length > 100 || hasControlCharacters || !/^(?:\+91)?[6-9]\d{9}$/.test(normalizedPhone) || !supportedCity ||
+    booking.model.length > 100 || hasControlCharacters || !supportedCity ||
     !bookingServices.includes(booking.service) || !isValidRequestDate(booking.preferredDate)
   ) {
     return NextResponse.json({ error: "Please check the booking details and try again." }, { status: 400 });
