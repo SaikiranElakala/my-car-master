@@ -56,6 +56,9 @@ export async function POST(request: Request) {
   if (manualPaymentReference.length > 80 || /[\u0000-\u001F\u007F]/.test(manualPaymentReference)) {
     return NextResponse.json({ error: "Please check the UPI transaction reference and try again." }, { status: 400 });
   }
+  if (manualUpiPaymentAcknowledged && !manualPaymentReference) {
+    return NextResponse.json({ error: "Please enter the UPI transaction ID before sending your payment request." }, { status: 400 });
+  }
   if (vehicleType && !vehicleTypes.some((type) => type === vehicleType)) {
     return NextResponse.json({ error: "Please select a listed vehicle type or leave it blank." }, { status: 400 });
   }

@@ -106,6 +106,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
   const [showUpiQr, setShowUpiQr] = useState(false);
   const [manualPaymentReference, setManualPaymentReference] = useState("");
   const [manualPaymentConfirmed, setManualPaymentConfirmed] = useState(false);
+  const [paymentReferenceError, setPaymentReferenceError] = useState("");
 
   useEffect(() => { let on = true; getBrands(query).then((b) => { if (on) { setBrands(b); setLoading(false); } }); return () => { on = false; }; }, [query]);
   useEffect(() => { fetch("/api/payments/prices").then((r) => r.json()).then((data) => setServicePrices(data.prices ?? {})).catch(() => undefined); }, []);
@@ -215,10 +216,17 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
     if (!formElement || !formElement.reportValidity() || !brand || !model || submitting) return;
     setManualPaymentReference("");
     setManualPaymentConfirmed(false);
+    setPaymentReferenceError("");
     setShowUpiQr(true);
   }
 
   async function sendManuallyPaidBooking() {
+    const transactionId = manualPaymentReference.trim();
+    if (!transactionId) {
+      setPaymentReferenceError("Enter the UPI transaction ID to send your request.");
+      document.getElementById("upi-payment-reference")?.focus();
+      return;
+    }
     const formElement = document.querySelector<HTMLFormElement>("form[data-booking-form]");
     if (!formElement || !brand || !model || submitting) return;
     const form = new FormData(formElement);
@@ -226,11 +234,11 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
     try {
       const response = await fetch("/api/bookings", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: form.get("name"), phone: form.get("phone"), email: form.get("email"), city: selectedCity, area: selectedArea === "Other" ? customArea : selectedArea, vehicleType: form.get("vehicleType"), service: form.get("service"), preferredDate: form.get("preferredDate"), brand: brand.name, model: model.name, privacyNoticeAcknowledged: form.get("privacyNoticeAcknowledged") === "on", manualUpiPaymentAcknowledged: true, paymentReference: manualPaymentReference.trim() }),
+        body: JSON.stringify({ name: form.get("name"), phone: form.get("phone"), email: form.get("email"), city: selectedCity, area: selectedArea === "Other" ? customArea : selectedArea, vehicleType: form.get("vehicleType"), service: form.get("service"), preferredDate: form.get("preferredDate"), brand: brand.name, model: model.name, privacyNoticeAcknowledged: form.get("privacyNoticeAcknowledged") === "on", manualUpiPaymentAcknowledged: true, paymentReference: transactionId }),
       });
       const result = await readApiResponse(response, "We couldn't send your request. Please try again.");
       setRequestReference(typeof result.reference === "string" ? result.reference : "");
-      setBookingConfirmation({ service: String(form.get("service") ?? selectedService), email: String(form.get("email") ?? ""), emailSent: result.customerEmailSent === true, preferredDate: String(form.get("preferredDate") ?? preferredDate), city: selectedCity, area: selectedArea === "Other" ? customArea : selectedArea, vehicleType: String(form.get("vehicleType") ?? ""), vehicle: `${brand.name} ${model.name}`, paymentStatus: "Customer reported paid by UPI", amountPaid: servicePrices[String(form.get("service"))] ? servicePrices[String(form.get("service"))]! / 100 : undefined, transactionId: manualPaymentReference.trim() });
+      setBookingConfirmation({ service: String(form.get("service") ?? selectedService), email: String(form.get("email") ?? ""), emailSent: result.customerEmailSent === true, preferredDate: String(form.get("preferredDate") ?? preferredDate), city: selectedCity, area: selectedArea === "Other" ? customArea : selectedArea, vehicleType: String(form.get("vehicleType") ?? ""), vehicle: `${brand.name} ${model.name}`, paymentStatus: "Customer reported paid by UPI", amountPaid: servicePrices[String(form.get("service"))] ? servicePrices[String(form.get("service"))]! / 100 : undefined, transactionId });
       setReferenceCopied(false); setFormSubmitted(true); setShowUpiQr(false); track("booking_completed"); formElement.reset();
     } catch (error) { setFormError(customerErrorMessage(error, "We couldn't send your request. Please try again.")); }
     finally { setSubmitting(false); }
@@ -452,9 +460,10 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
         {servicePrices[selectedService] == null && <p className="mt-4 rounded-xl bg-amber/10 p-3 text-sm font-semibold text-ink">Pay the amount agreed with My Car Master for {selectedService}.</p>}
         <img src="/payments/my-car-master-upi-qr.png" alt="My Car Master UPI payment QR code" className="mx-auto mt-4 max-h-[46vh] w-auto rounded-xl border border-line object-contain" />
         <label className="mt-4 flex items-start gap-3 text-sm leading-5 text-ink"><input type="checkbox" checked={manualPaymentConfirmed} onChange={(event) => setManualPaymentConfirmed(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-amber" /><span>I have completed the UPI payment. I understand this confirmation is not automatically verified by the bank.</span></label>
-        <label className="mt-3 block text-sm font-medium text-ink">UPI transaction/reference ID <span className="font-normal text-steel">(optional)</span><input value={manualPaymentReference} onChange={(event) => setManualPaymentReference(event.target.value)} maxLength={80} placeholder="Enter the UPI reference from your payment app" className="mt-2 min-h-12 w-full rounded-xl border border-line bg-paper px-4 text-sm outline-none focus:border-amber" /></label>
+        <label className="mt-3 block text-sm font-medium text-ink">UPI transaction ID <span className="text-red-600">*</span><input id="upi-payment-reference" required aria-invalid={Boolean(paymentReferenceError)} aria-describedby={paymentReferenceError ? "upi-payment-reference-error" : undefined} value={manualPaymentReference} onChange={(event) => { setManualPaymentReference(event.target.value); setPaymentReferenceError(""); }} maxLength={80} placeholder="Enter the UPI transaction ID from your payment app" className="mt-2 min-h-12 w-full rounded-xl border border-line bg-paper px-4 text-sm outline-none focus:border-amber" /></label>
+        {paymentReferenceError && <p id="upi-payment-reference-error" role="alert" className="mt-2 text-sm font-medium text-red-700">{paymentReferenceError}</p>}
         <button type="button" disabled={!manualPaymentConfirmed || submitting} onClick={sendManuallyPaidBooking} className="mt-4 min-h-[52px] w-full rounded-xl bg-amber px-5 text-sm font-bold uppercase text-white disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "Sending Request..." : "I Paid — Send Request"}</button>
-        <p className="mt-3 text-center text-xs leading-5 text-steel">My Car Master will receive your request with your payment confirmation and optional UPI reference.</p>
+        <p className="mt-3 text-center text-xs leading-5 text-steel">My Car Master will receive your request with your payment confirmation and UPI transaction ID.</p>
       </div>
     </div>}
     </>
