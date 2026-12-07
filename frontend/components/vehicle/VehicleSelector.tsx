@@ -166,7 +166,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
     const isValid = /^[\d\s()+-]+$/.test(enteredPhone) && enteredPhone.replace(/\D/g, "").length === 10;
     phoneInput.setCustomValidity(isValid ? "" : "Invalid mobile number. Enter exactly 10 digits.");
     if (!isValid) {
-      setFormError("Invalid mobile number. Enter exactly 10 digits.");
+      setFormError("");
       phoneInput.reportValidity();
       phoneInput.focus();
       return false;
