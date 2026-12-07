@@ -159,11 +159,27 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
     setFormSubmitted(false);
   }
 
+  function validateBookingPhone(formElement: HTMLFormElement) {
+    const phoneInput = formElement.elements.namedItem("phone");
+    if (!(phoneInput instanceof HTMLInputElement)) return false;
+    const normalizedPhone = phoneInput.value.trim().replace(/[\s()-]/g, "");
+    const isValid = /^(?:\+91)?[6-9]\d{9}$/.test(normalizedPhone);
+    phoneInput.setCustomValidity(isValid ? "" : "Invalid mobile number. Enter a valid 10-digit Indian mobile number, optionally prefixed with +91.");
+    if (!isValid) {
+      setFormError("Invalid mobile number. Enter a valid 10-digit Indian mobile number, optionally prefixed with +91.");
+      phoneInput.reportValidity();
+      phoneInput.focus();
+      return false;
+    }
+    return true;
+  }
+
   async function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!brand || !model || submitting) return;
 
     const formElement = event.currentTarget;
+    if (!validateBookingPhone(formElement)) return;
     const form = new FormData(formElement);
     setSubmitting(true);
     setFormError("");
@@ -213,7 +229,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
 
   function payAndSubmit() {
     const formElement = document.querySelector<HTMLFormElement>("form[data-booking-form]");
-    if (!formElement || !formElement.reportValidity() || !brand || !model || submitting) return;
+    if (!formElement || !validateBookingPhone(formElement) || !formElement.reportValidity() || !brand || !model || submitting) return;
     setManualPaymentReference("");
     setManualPaymentConfirmed(false);
     setPaymentReferenceError("");
@@ -228,7 +244,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
       return;
     }
     const formElement = document.querySelector<HTMLFormElement>("form[data-booking-form]");
-    if (!formElement || !brand || !model || submitting) return;
+    if (!formElement || !validateBookingPhone(formElement) || !brand || !model || submitting) return;
     const form = new FormData(formElement);
     setSubmitting(true); setFormError("");
     try {
@@ -406,7 +422,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
               <input required name="name" autoComplete="name" placeholder="Enter your full name" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
             </label>
             <label className="text-sm font-semibold">Mobile Number <span className="text-red-500">*</span>
-              <input required name="phone" type="tel" inputMode="tel" autoComplete="tel" pattern="(\+91)?[6-9][0-9]{9}" maxLength={13} title="Enter a valid 10-digit Indian mobile number, optionally prefixed with +91." placeholder="Enter your 10-digit mobile number" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
+              <input required name="phone" type="tel" inputMode="tel" autoComplete="tel" pattern="(\+91)?[6-9][0-9]{9}" maxLength={16} title="Enter a valid 10-digit Indian mobile number, optionally prefixed with +91." placeholder="Enter your 10-digit mobile number" onInput={(event) => event.currentTarget.setCustomValidity("")} className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
             </label>
             <label className="text-sm font-semibold">Email Address <span className="text-red-500">*</span>
               <input required name="email" type="email" autoComplete="email" maxLength={254} placeholder="Enter your email address" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
