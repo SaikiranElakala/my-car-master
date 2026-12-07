@@ -63,7 +63,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please select a listed vehicle type or leave it blank." }, { status: 400 });
   }
   const supportedCity = locationGroups.some((group) => (group.cities as readonly string[]).includes(booking.city));
-  if (!/^\d{10}$/.test(booking.phone)) {
+  const phoneDigits = booking.phone.replace(/\D/g, "");
+  if (!/^[\d\s()+-]+$/.test(booking.phone) || phoneDigits.length !== 10) {
     return NextResponse.json({ error: "Invalid mobile number. Enter exactly 10 digits." }, { status: 400 });
   }
   const hasControlCharacters = [booking.name, booking.city, booking.area, booking.service, booking.brand, booking.model].some((value) => /[\u0000-\u001F\u007F]/.test(value));

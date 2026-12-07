@@ -162,7 +162,8 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
   function validateBookingPhone(formElement: HTMLFormElement) {
     const phoneInput = formElement.elements.namedItem("phone");
     if (!(phoneInput instanceof HTMLInputElement)) return false;
-    const isValid = /^\d{10}$/.test(phoneInput.value.trim());
+    const enteredPhone = phoneInput.value.trim();
+    const isValid = /^[\d\s()+-]+$/.test(enteredPhone) && enteredPhone.replace(/\D/g, "").length === 10;
     phoneInput.setCustomValidity(isValid ? "" : "Invalid mobile number. Enter exactly 10 digits.");
     if (!isValid) {
       setFormError("Invalid mobile number. Enter exactly 10 digits.");
@@ -421,7 +422,7 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
               <input required name="name" autoComplete="name" placeholder="Enter your full name" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
             </label>
             <label className="text-sm font-semibold">Mobile Number <span className="text-red-500">*</span>
-              <input required name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="[0-9]{10}" maxLength={10} title="Enter exactly 10 digits." placeholder="Enter your 10-digit mobile number" onInput={(event) => event.currentTarget.setCustomValidity("")} className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
+              <input required name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Enter your mobile number" onInput={(event) => event.currentTarget.setCustomValidity("")} className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
             </label>
             <label className="text-sm font-semibold">Email Address <span className="text-red-500">*</span>
               <input required name="email" type="email" autoComplete="email" maxLength={254} placeholder="Enter your email address" className="mt-2 min-h-[52px] w-full rounded-xl border border-line bg-paper px-4 font-normal text-ink outline-none transition focus:border-amber focus:ring-2 focus:ring-amber/15" />
