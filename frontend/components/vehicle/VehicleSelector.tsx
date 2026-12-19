@@ -114,8 +114,12 @@ export function VehicleSelector({ tone = "light" }: { tone?: "light" | "dark" })
     const params = new URLSearchParams(window.location.search);
     const requestedService = params.get("service");
     const requestedCity = params.get("city");
+    const requestedVehicleType = params.get("vehicleType");
     if (requestedService === "used-car-inspection") setSelectedService("Used Car Inspection");
     if (requestedService === "new-car-pdi") setSelectedService("New Car PDI Inspection");
+    if (requestedVehicleType && vehicleTypes.includes(requestedVehicleType as (typeof vehicleTypes)[number])) {
+      setSelectedVehicleType(requestedVehicleType);
+    }
     const applyCity = (city: string) => {
       if (!locationGroups.some((group) => (group.cities as readonly string[]).includes(city))) return;
       setSelectedCity(city);

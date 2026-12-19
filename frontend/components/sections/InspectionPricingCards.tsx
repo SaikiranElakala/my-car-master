@@ -6,7 +6,6 @@ type PriceCard = { segment: string; price: number };
 const cardStyle = {
   border: "border-rose-600/70",
   badge: "bg-rose-700/25 text-rose-200",
-  price: "text-rose-300",
   button: "bg-rose-700 text-white hover:bg-rose-600",
 };
 
@@ -32,13 +31,20 @@ export function InspectionPricingCards({
           {showBackButton && <BackButton href={backHref} className="text-white/60 hover:text-white" />}
           <h2 className="display text-4xl md:text-6xl">{title}</h2>
           <p className="mt-3 max-w-2xl text-white/65">Choose your vehicle segment to see the price and service details.</p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {prices.map(({ segment, price }) => (
-              <article key={segment} className={`flex min-h-[340px] flex-col items-start rounded-2xl border ${cardStyle.border} bg-[#2d2d2d] p-6 transition-colors hover:bg-[#323232] md:p-8`}>
+          <p className="mt-5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm leading-6 text-white/65">Note: Prices may vary by location. We’ll confirm the final price for your area when you book.</p>
+          <div className="mt-8 flex flex-col gap-6 rounded-3xl border border-rose-500/30 bg-gradient-to-br from-rose-950/70 via-[#292126] to-[#252525] p-6 sm:flex-row sm:items-center sm:justify-between md:px-8">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-rose-200/75">One flat price for every segment</p>
+              <p className="display mt-2 text-5xl text-rose-200 md:text-6xl">{"\u20B9"}{prices[0]?.price.toLocaleString("en-IN")}/- <span className="font-sans text-base font-semibold text-white/60">starting price</span></p>
+            </div>
+            <p className="max-w-sm text-sm leading-6 text-white/65">The same inspection price applies to every vehicle segment below.</p>
+          </div>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {prices.map(({ segment }) => (
+              <article key={segment} className={`flex min-h-[250px] flex-col items-start rounded-2xl border ${cardStyle.border} bg-[#2d2d2d] p-6 transition-colors hover:-translate-y-1 hover:bg-[#323232] md:p-8`}>
                 <span className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase tracking-wider ${cardStyle.badge}`}>{segment}</span>
-                <p className={`display mt-6 text-5xl md:text-6xl ${cardStyle.price}`}>₹{price.toLocaleString("en-IN")}/-</p>
                 <p className="mt-5 text-sm leading-6 text-white/75">{description}</p>
-                <Link href={bookingHref} className={`mt-auto inline-flex min-h-12 items-center justify-center rounded-full px-6 text-sm font-bold transition ${cardStyle.button}`}>Book request</Link>
+                <Link href={`${bookingHref}&vehicleType=${encodeURIComponent(segment)}`} className={`mt-auto inline-flex min-h-12 items-center justify-center rounded-full px-6 text-sm font-bold transition ${cardStyle.button}`}>Book request</Link>
               </article>
             ))}
           </div>

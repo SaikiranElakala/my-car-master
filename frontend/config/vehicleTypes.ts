@@ -1,21 +1,17 @@
 export const vehicleTypes = [
-  "SUV",
-  "Hatchback",
-  "Sedan",
-  "MUV / MPV",
-  "Coupe",
-  "Convertible",
-  "Pickup",
-  "Van",
-  "EV",
-  "Premium",
+  "Hatchback cars",
+  "Sedan cars",
+  "Compact SUV cars",
+  "SUV cars",
+  "MPV cars",
+  "Luxury cars",
+  "Premium cars",
   "Other",
 ] as const;
 
 export const featuredVehicleTypes = [
-  { type: "SUV" },
-  { type: "Hatchback" },
-  { type: "Sedan" },
-  { type: "EV" },
-  { type: "Premium" },
+  { type: "Hatchback cars" },
+  { type: "Sedan cars" },
+  { type: "SUV cars" },
+  { type: "Premium cars" },
 ] as const;
