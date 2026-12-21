@@ -60,12 +60,12 @@ export async function POST(request: Request) {
   if (service === "PDI Inspection" || service === "Used Car Inspection") {
     const prices = service === "PDI Inspection" ? newCarPdiPrices : usedCarEvaluationPrices;
     const selectedSegment = prices.find(({ segment }) => segment === details.vehicleSegment);
-    if (details.vehicleSegment === "Other") {
-      details.vehicleSegmentPrice = "Price to be confirmed";
-    } else if (!selectedSegment) {
+    if (details.vehicleSegment !== "Other" && !selectedSegment) {
       return NextResponse.json({ error: "Choose a valid vehicle segment." }, { status: 400 });
+    } else if (details.vehicleSegment === "Hatchback cars" && selectedSegment) {
+      details.vehicleSegmentPrice = `INR ${selectedSegment.price.toLocaleString("en-IN")} starting price`;
     } else {
-      details.vehicleSegmentPrice = `INR ${selectedSegment.price.toLocaleString("en-IN")}`;
+      details.vehicleSegmentPrice = "Final price to be confirmed based on vehicle type, location, and travel distance";
     }
   }
   if (service === "Roadside Assistance" && !/^(?:[A-Z]{2}\s?\d{1,2}\s?[A-Z]{1,3}\s?\d{1,4}|\d{2}BH\d{4}[A-Z]{1,2})$/i.test(details.registration)) {
